@@ -8,6 +8,7 @@ import {
   classicPattern,
   controlFor,
 } from "./strings.js";
+import { LANGUAGES, applyCase, wrap, missingLetters } from "./languages.js";
 
 const PANEL_ID = "uji-kerning";
 const STORE = "uji-kerning.settings";
@@ -51,7 +52,8 @@ class UjiKerningPanel extends HTMLElement {
         #status { margin:.6em 0; font-size:.85em; opacity:.8; }
         table { width:100%; border-collapse:collapse; font-size:.9em; }
         td, th { text-align:right; padding:.15em .3em; border-bottom:1px solid #8883; }
-        td:first-child, th:first-child { text-align:left; }
+        td:first-child, th:first-child { text-align:left; vertical-align:top; }
+        td { overflow-wrap:anywhere; }
         tbody tr { cursor:pointer; }
         tbody tr:hover { background:#8882; }
         .neg { color:#e0483e; font-weight:bold; }
@@ -100,6 +102,13 @@ class UjiKerningPanel extends HTMLElement {
       </div>
 
       <div data-mode="words">
+        <label>Bahasa</label>
+        <select id="language"><option value="mixed">Campuran (bawaan)</option>${options(LANGUAGES)}</select>
+        <label>Kapitalisasi</label>
+        <select id="caseMode"><option value="asis">Seperti aslinya</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select>
+        <label>Panjang baris</label>
+        <select id="width"><option value="30">Pendek (±30 karakter)</option><option value="45" selected>Sedang (±45)</option><option value="65">Panjang (±65)</option><option value="0">Jangan dipotong</option></select>
+        <div class="row"><button id="coverage">Cek karakter semua bahasa</button></div>
         <label>Teks uji (bisa diubah)</label>
         <textarea id="words" rows="9"></textarea>
       </div>
@@ -123,6 +132,12 @@ class UjiKerningPanel extends HTMLElement {
     this.restore();
     this.applyVisibility();
 
+    $("language").onchange = () =>
+      this.restart(() => {
+        $("words").value = LANGUAGES[$("language").value]?.text ?? WORDS;
+      });
+    for (const id of ["caseMode", "width"]) $(id).onchange = () => this.restart();
+    $("coverage").onclick = () => this.showCoverage();
     $("mode").onchange = () => this.restart(() => this.applyVisibility());
     $("spacingSet").onchange = () => this.restart(() => this.applySpacingSet());
     $("kerningSet").onchange = () => this.restart(() => this.applyKerningSet());
@@ -337,12 +352,7 @@ class UjiKerningPanel extends HTMLElement {
 
   show() {
     this.save();
-    if (this.$("mode").value === "words") {
-      this.setText(this.$("words").value);
-      this.items = [];
-      this.$("table").replaceChildren();
-      return this.status("Teks ditampilkan.");
-    }
+    if (this.$("mode").value === "words") return this.showWords();
     const built = this.build();
     if (built.error) return this.status(built.error);
     const pages = Math.ceil(built.items.length / built.perPage);
@@ -356,6 +366,33 @@ class UjiKerningPanel extends HTMLElement {
         (missing.length ? ` · tidak ada di font: ${missing.slice(0, 20).join(" ")}${missing.length > 20 ? " …" : ""}` : "")
     );
     this.updateTable();
+  }
+
+  showWords() {
+    const language = LANGUAGES[this.$("language").value];
+    const cased = applyCase(this.$("words").value, this.$("caseMode").value, language?.locale);
+    this.setText(wrap(cased, Number(this.$("width").value)));
+    this.items = [];
+    this.$("table").replaceChildren();
+    const { characterMap } = this.editor.fontController;
+    const missing = [...new Set(cased)].filter((c) => c.trim() && !characterMap[c.codePointAt(0)]);
+    this.status(
+      missing.length ? `Belum ada di font: ${missing.join(" ")}` : "Semua karakter di teks ini tersedia."
+    );
+  }
+
+  showCoverage() {
+    const { characterMap } = this.editor.fontController;
+    this.items = [];
+    const table = this.$("table");
+    table.replaceChildren();
+    for (const language of Object.values(LANGUAGES)) {
+      const missing = missingLetters(language, characterMap);
+      const row = table.insertRow();
+      row.insertCell().textContent = language.label;
+      row.insertCell().textContent = missing.length ? missing.join(" ") : "✓ lengkap";
+    }
+    this.status("Karakter yang belum ada, per bahasa:");
   }
 
   turn(step) {
