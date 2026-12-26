@@ -1,6 +1,6 @@
 {
   "name": "Uji Spasi & Kerning",
   "description": "String uji spacing (H-O, n-o) dan kerning di editor Fontra",
-  "init": "init.js",
+  "init": "init.js?v=3",
   "function": "init"
 }

@@ -7,8 +7,8 @@ import {
   spacingPatterns,
   classicPattern,
   controlFor,
-} from "./strings.js";
-import { LANGUAGES, applyCase, wrap, missingLetters } from "./languages.js";
+} from "./strings.js?v=3";
+import { LANGUAGES, applyCase, wrap, missingLetters } from "./languages.js?v=3";
 
 const PANEL_ID = "uji-kerning";
 const STORE = "uji-kerning.settings";
@@ -59,7 +59,7 @@ class UjiKerningPanel extends HTMLElement {
         .neg { color:#e0483e; font-weight:bold; }
         [hidden] { display:none !important; }
       </style>
-      <h3>Uji Spasi &amp; Kerning</h3>
+      <h3>Uji Spasi &amp; Kerning <small style="opacity:.5">v3</small></h3>
 
       <select id="mode">
         <option value="spacing">Spasi (H–O / n–o)</option>
